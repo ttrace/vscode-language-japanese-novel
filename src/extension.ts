@@ -6,7 +6,11 @@ import * as fs from "fs";
 import * as os from "os";
 import { Server, WebSocket } from "ws";
 import { getConfig } from "./config";
-import compileDocs, { draftRoot, ifFileInDraft } from "./compile";
+import compileDocs, {
+  draftRoot,
+  ifFileInDraft,
+  manuscriptFileType,
+} from "./compile";
 import { draftsObject, resetCounter } from "./compile"; // filelist オブジェクトもある
 import { DraftWebViewProvider } from "./novel";
 import {
@@ -409,7 +413,8 @@ export function activate(context: vscode.ExtensionContext): void {
       document &&
       (ifFileInDraft(document.uri.fsPath) ||
         isInPublishFolder(document.uri.fsPath)) &&
-      path.extname(document.uri.fsPath) == getConfig().draftFileType
+      path.extname(document.uri.fsPath).toLowerCase() ==
+        manuscriptFileType().toLowerCase()
     ) {
       // ドキュメント言語をNovelに変更
       vscode.languages.setTextDocumentLanguage(document, "novel").then(() => {

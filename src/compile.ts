@@ -5,10 +5,12 @@ import { getConfig } from "./config";
 import { deadLineFolderPath } from "./extension";
 import TreeModel from "tree-model";
 import neutralCompare from "natural-compare-lite";
+import { pathsReferToSameFile } from "./pathComparison";
 import {
   isWithProject,
   loadWithProjectConfig,
   loadWithProjectStructure,
+  resolveWithProjectDraftRoots,
   WithProjectNode,
   withNodesForDirectory,
 } from "./withProject";
@@ -69,6 +71,8 @@ export function draftRoot(): string {
   } else {
     const projectPath = vscode.workspace.workspaceFolders[0].uri.fsPath;
     if (isWithProject(projectPath)) {
+      const withDraftRoots = resolveWithProjectDraftRoots(projectPath);
+      if (withDraftRoots.length === 1) return withDraftRoots[0];
       return projectPath;
     }
     let draftRootPath = projectPath;
@@ -251,10 +255,13 @@ export function draftsObject(
 ): FileNode[] {
   if (isRootCall) {
     const projectPath = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-    if (projectPath && path.resolve(dirPath) === path.resolve(projectPath)) {
+    if (projectPath && isWithProject(projectPath)) {
       const withProject = loadWithProjectStructure(projectPath);
-      if (withProject) return draftsObjectFromWithNodes(withProject.nodes, context);
-      if (isWithProject(projectPath)) return [];
+      if (withProject) {
+        const nodes = withNodesForDirectory(withProject, projectPath, dirPath);
+        if (nodes) return draftsObjectFromWithNodes(nodes, context);
+      }
+      return [];
     }
   }
   const results: FileNode[] = [];
@@ -409,7 +416,7 @@ export function totalLength(dirPath: string): {
 }
 
 export function ifFileInDraft(DocumentPath: string | undefined): boolean {
-  if (draftRoot() == "") {
+  if (draftRoot() == "" || !DocumentPath) {
     return false;
   }
   //Treeモデル構築
@@ -421,7 +428,7 @@ export function ifFileInDraft(DocumentPath: string | undefined): boolean {
     draftTree.addChild(draftNode);
   });
   const activeDocumentObject = draftTree.first(
-    (node) => node.model.dir === DocumentPath,
+    (node) => pathsReferToSameFile(node.model.dir, DocumentPath),
   );
   return activeDocumentObject ? true : false;
 }
