@@ -10,7 +10,7 @@ function loadChromePrint(overrides = {}) {
   }).outputText;
   const exports = {};
   vm.runInNewContext(code, {
-    exports, Buffer, process, URL, setTimeout, clearTimeout, console,
+    exports, Buffer, process: overrides.globalProcess ?? process, URL, setTimeout, clearTimeout, console,
     require(name) {
       if (name in overrides) return overrides[name];
       if (name === 'vscode') return {};

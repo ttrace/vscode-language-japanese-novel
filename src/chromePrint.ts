@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
+import * as nodeProcess from "node:process";
 import * as http from "http";
 import { randomBytes } from "crypto";
 import { spawn } from "child_process";
@@ -128,8 +129,10 @@ export async function createChromePrintServer(
 
 export async function findChromeExecutable(
   configuredPath: string,
-  platform = process.platform,
-  environment = process.env,
+  // Webpackがグローバルprocessをブラウザー用shimに置換するため、
+  // 拡張ホストの実際のOSと環境変数をNodeから明示的に取得する。
+  platform = nodeProcess.platform,
+  environment = nodeProcess.env,
 ): Promise<string | undefined> {
   if (configuredPath && !(platform === "win32" ? path.win32 : path).isAbsolute(configuredPath)) return undefined;
   const candidates = configuredPath ? [configuredPath] : platform === "darwin" ? [

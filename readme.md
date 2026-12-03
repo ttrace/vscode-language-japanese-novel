@@ -3,15 +3,13 @@
 Visual Studio Codeで小説を執筆するための機能拡張です。
 
 - [novel-writer公式サイト](https://taiyolab.com/ja/novel-writer/)
-- [必須ライブラリ](#debendency)
-    - node.js
-    - vivliostyle/cli
+- [インストールと動作環境](#インストールと動作環境)
 - [エディター機能拡張](#editor)
 - [サイドパネル・ステータスバー機能拡張](#side-panel)
     - [原稿ツリー編集](#原稿ツリー編集)
     - [文字数カウント](#文字数カウント)
 - [原稿プレビュー](#preview)
-- [PDF出力](#pdf-features)
+- [PDF出力](#pdf-出力)
 - [FAQ](#faq)
 - [References](#references)
 - [Sponsors](#sponsors)
@@ -24,10 +22,23 @@ Visual Studio Codeで小説を執筆するための機能拡張です。
 GitHubスポンサー
 novel-writerの開発は[こちらの方々](#sponsors)に応援いただいています。
 
-## Dependency
+## インストールと動作環境
 
-PDFの保存には[Google Chrome](https://www.google.com/chrome/)が必要です。Node.js、npm、Vivliostyle CLIの個別インストールは不要です。
-Chromeが標準の場所にない場合は、設定 `Novel.pdf.chromePath` にChrome実行ファイルの絶対パスを指定してください。
+1. [Visual Studio Code](https://code.visualstudio.com/) をインストールします。
+2. VS Codeの拡張機能ビューで `novel-writer` を検索してインストールします。
+3. 執筆する作品のフォルダーをVS Codeで開き、原稿を編集します。
+
+PDFを保存する場合は、[Google Chrome](https://www.google.com/chrome/) もインストールしてください。すでにインストールされていれば、通常は追加の設定は不要です。
+
+バージョン3.5.4から、PDF出力はVS Code内蔵のNode.jsと拡張機能に同梱されたVivliostyle Coreを使用します。**Node.js、npm、Vivliostyle CLIを別途インストールする必要はありません。** PDF保存を利用しない場合はChromeも不要です。
+
+Chromeが自動検出されない場合は、VS Codeの設定で `Novel.pdf.chromePath` を検索し、Chrome実行ファイルの絶対パスを指定してください。
+
+macOSで標準の場所にインストールされている場合の例：
+
+```text
+/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+```
 
 ## Editor
 
@@ -107,6 +118,8 @@ novel-writerは、選択範囲やカーソルのある文節を前後に移動�
 ワークスペースに「原稿」あるいは「Draft」という名称のフォルダーがある場合には、そのフォルダーの中のテキストのみ結合します。もしも締め切りフォルダーが指定されていれば、締め切りフォルダー内のテキストファイルを結合します。
 
 novel-writerは階層化されたフォルダーの中のテキストも結合することができます。  
+
+複数の原稿で文字コードや改行方式（LF・CRLF・CR）、先頭BOMの有無が異なる場合も、結合時に違いを吸収します。出力は結合順の最初の原稿の形式に合わせます。文字コードを安全に判定できない場合や出力形式で表現できない文字がある場合は、エラーを表示して中止し、既存の結合ファイルを保持します。元の原稿は変更しません。
 
 資料などをワークスペースに保存している場合には、テキストファイルを「原稿（あるいはDraft」フォルダーに入れておいてください。
 

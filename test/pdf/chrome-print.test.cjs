@@ -68,6 +68,24 @@ test('Linux Chrome discovery uses PATH without substituting the default browser'
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 });
 
+test('Chrome discovery uses Node platform and environment even with a browser process shim', async () => {
+  const candidate = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  const checked = [];
+  const { findChromeExecutable } = loadChromePrint({
+    globalProcess: { env: {}, browser: true },
+    'node:process': { platform: 'darwin', env: {} },
+    fs: {
+      constants: { X_OK: 1 },
+      promises: {
+        stat: async (file) => ({ isFile: () => file === candidate }),
+        access: async (file) => { checked.push(file); },
+      },
+    },
+  });
+  assert.equal(await findChromeExecutable(''), candidate);
+  assert.deepEqual(checked, [candidate]);
+});
+
 test('Chrome launch passes the URL as an argument and disposes the server with the extension', async () => {
   const errors = [], launches = [], disposables = [];
   const fakeChrome = process.execPath;
