@@ -26,14 +26,8 @@ novel-writerの開発は[こちらの方々](#sponsors)に応援いただいて�
 
 ## Dependency
 
-novel-writerでPDFの保存を行うにはnode.jsとVivliostyle/Cliが必要です。
-node.jsは[node.js公式サイト](https://nodejs.org/en)からインストールしてください。
-
-node.jsをインストールしたら、Vivliostyle/Cliを以下のコマンドでインストールしてください。
-
-```
-% npm install -g @vivliostyle/cli
-```
+PDFの保存には[Google Chrome](https://www.google.com/chrome/)が必要です。Node.js、npm、Vivliostyle CLIの個別インストールは不要です。
+Chromeが標準の場所にない場合は、設定 `Novel.pdf.chromePath` にChrome実行ファイルの絶対パスを指定してください。
 
 ## Editor
 
@@ -235,15 +229,22 @@ Contributed by [yasudaz](https://github.com/yasudaz)](https://github.com/yasudaz
 
 ## PDF 出力
 
-novel-writerは[Vivliostyle/CLI](https://vivliostyle.org/ja/)を用いて、選択しているテキストファイルのA5変型版（130mm×190mm）の縦書きPDFを出力します。またPDFのプレビューを「PDFプレビュー」からも実行できます。
+novel-writerに内蔵した[Vivliostyle Core](https://vivliostyle.org/ja/)で選択中の原稿を組版し、Google Chromeの印刷画面からPDFに保存します。既定の用紙サイズはA5（148mm×210mm）で、縦書き・横書きとカスタムCSSに対応します。拡張内の表示確認には「PDFプレビュー」も利用できます。
 
 1行が短く、ページあたりの行数が長い場合には段組で印刷します。
 
 ![PDF出力](https://github.com/ttrace/vscode-language-japanese-novel/raw/main/resource/pdf-typesettings.png)
 
-PDFを保存するときは、コマンドパレットから「Novel:PDF出力」を実行してください。
+PDFを保存する手順:
 
-* PDF出力にはワークスペースが必要です。フォルダを開いて利用してください。
+1. 原稿を開き、コマンドパレットから「Novel:PDF出力」を実行します。
+2. Chromeにnovel-writerのPDF保存ページが開きます。原稿名と1ページ目の組版プレビューが表示され、組版が終わると印刷画面が開きます。
+3. 送信先に「PDFに保存」を選びます。日付やURLが不要な場合は「詳細設定」で「ヘッダーとフッター」をオフにします。
+4. ファイル名と保存先を指定して保存します。
+
+印刷画面を閉じた場合は、Chromeのページにある「PDFに保存」ボタンから開き直せます。既定のブラウザーがSafariやEdgeでも、PDF保存にはChromeを使用します。
+
+* PDF出力にはワークスペースが必要です。ローカルのVS Codeでフォルダを開いて利用してください。
 
 
 ### PDF用のカスタムCSS

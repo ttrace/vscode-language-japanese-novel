@@ -16,7 +16,6 @@
     "@types/react": "^19.2.18",
     "@types/react-dnd": "^3.0.2",
     "@types/react-dom": "^19.2.5",
-    "@vivliostyle/cli": "^11.6.0",
     "@vivliostyle/core": "^2.47.0",
     "fastest-levenshtein": "^1.0.16",
     "http": "^0.0.1-security",
@@ -254,6 +253,11 @@
           "type": "number",
           "default": 18,
           "description": "PDF作成時の印刷時の1ページの行数を指定してください"
+        },
+        "Novel.pdf.chromePath": {
+          "type": "string",
+          "default": "",
+          "description": "PDF保存に使うGoogle Chrome実行ファイルの絶対パス。空欄の場合は標準のインストール先から探します"
         },
         "Novel.pdf.pageStarting": {
           "type": "string",

@@ -3,9 +3,7 @@ import * as path from "path";
 import * as fs from "fs";
 import { editorText } from "./editor";
 import { getConfig, NovelSettings } from "./config";
-import { draftRoot } from "./compile";
-// const psTree = require('ps-tree');
-// import psTree from "ps-tree";
+import { printInChrome } from "./chromePrint";
 
 const output = vscode.window.createOutputChannel("Novel");
 
@@ -21,30 +19,8 @@ export async function exportpdf(
     vscode.window.showWarningMessage(`ワークスペースが見つかりません`);
     return;
   } else {
-    // vivliostyle実行準備
-    let fileName: string | undefined;
     const folderUri = vscode.workspace.workspaceFolders[0].uri;
     const myPath = vscode.Uri.joinPath(folderUri, "publish.html");
-    const myWorkingDirectory = folderUri;
-
-    // PDF保存するためのファイルパス作成
-    if (!preview) {
-      const filePath = vscode.window.activeTextEditor?.document.fileName;
-      const pdfName = filePath
-        ? path.basename(filePath).replace(/\.[a-zA-Z]+$/, "")
-        : "名称未設定";
-      fileName = await vscode.window.showInputBox({
-        title: "ファイル名の設定",
-        prompt: `出力するPDFのファイル名を入力してください`,
-        placeHolder: pdfName,
-        value: pdfName,
-        ignoreFocusOut: false,
-      });
-      if (!fileName?.trim()) return;
-    }
-    const vivlioExportPath = !preview
-      ? vscode.Uri.joinPath(myWorkingDirectory, `${fileName}.pdf`).fsPath
-      : "";
 
     output.appendLine(`PDF処理を実行します: ${myPath}`);
 
@@ -63,48 +39,13 @@ export async function exportpdf(
     }
 
     if (!preview) {
-      // PDF保存
-      vscode.window.showInformationMessage(
-        `Vivliostyle起動中……\n初回起動には少々時間がかかります`,
-      );
-      // ターミナルと同じシェル環境で起動し、CLIの出力や初回準備も表示する。
-      // パスはシェル用に強く引用し、空白やシェルの特殊文字を引数として渡す。
-      const execution = new vscode.ShellExecution(
-        "npx",
-        [
-          "--yes", "@vivliostyle/cli@11.6.0", "build",
-          { value: myPath.fsPath, quoting: vscode.ShellQuoting.Strong },
-          "-f", "pdf", "-o",
-          { value: vivlioExportPath, quoting: vscode.ShellQuoting.Strong },
-        ],
-        { cwd: folderUri.fsPath },
-      );
-      const task = new vscode.Task(
-        { type: "novel-pdf" },
-        vscode.workspace.workspaceFolders[0],
-        "PDF出力",
-        "Novel",
-        execution,
-      );
-      let runningTask: vscode.TaskExecution | undefined;
-      const completion = vscode.tasks.onDidEndTaskProcess((event) => {
-        if (event.execution !== runningTask) return;
-        completion.dispose();
-        if (event.exitCode === 0) {
-          output.appendLine(`PDFの保存が終わりました: ${vivlioExportPath}`);
-          vscode.window.showInformationMessage("PDFの保存が終わりました");
-        } else {
-          vscode.window.showErrorMessage(
-            "PDF出力に失敗しました。ターミナル「Novel: PDF出力」のエラーを確認してください。",
-          );
-        }
-      });
-      context.subscriptions.push(completion);
+      const filePath = vscode.window.activeTextEditor?.document.fileName;
+      const title = filePath ? path.basename(filePath, path.extname(filePath)) : "名称未設定";
       try {
-        runningTask = await vscode.tasks.executeTask(task);
+        await printInChrome(context, myHtml, title);
       } catch (error) {
-        completion.dispose();
-        vscode.window.showErrorMessage(`PDF出力を開始できませんでした: ${error}`);
+        output.appendLine(`PDF印刷ページの起動エラー: ${error}`);
+        vscode.window.showErrorMessage(`PDF印刷ページを開けませんでした: ${error}`);
       }
     } else {
       launchVivlioStylePreviewOnPanel(context);

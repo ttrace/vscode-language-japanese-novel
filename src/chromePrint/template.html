@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>novel-writer · PDFに保存</title>
+  <style>
+    body { margin: 0; padding: 48px 24px; background: #f5f3ee; color: #252825; font: 16px/1.8 system-ui, sans-serif; }
+    main { max-width: 800px; margin: 6vh auto; padding: 36px; background: white; border: 1px solid #e7e5df; border-radius: 14px; }
+    .brand { margin: 0 0 12px; color: #285e48; font-size: 14px; font-weight: 650; letter-spacing: .08em; }
+    h1 { font-size: 26px; margin: 0; }
+    #document-title { margin: 4px 0 20px; color: #72766f; overflow-wrap: anywhere; }
+    .content { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 36px; align-items: start; }
+    .hint { margin-top: 24px; color: #72766f; font-size: 13px; }
+    button { margin-top: 16px; padding: 10px 22px; border: 0; border-radius: 6px; background: #285e48; color: white; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+    figure { margin: 0; padding: 12px 0 0; }
+    #preview { position: relative; width: 220px; min-height: 280px; margin: 0 auto; background: #faf9f6; border: 1px solid #e7e5df; box-shadow: 0 6px 20px #25282512; overflow: hidden; }
+    #preview:empty::after { content: "組版中…"; display: block; padding-top: 110px; text-align: center; font-size: 13px; color: #72766f; }
+    #preview iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: top left; pointer-events: none; }
+    figcaption { margin-top: 12px; color: #72766f; font-size: 12px; text-align: center; }
+    @media (max-width: 680px) { body { padding: 20px 16px; } main { margin: 0 auto; padding: 24px; } .content { grid-template-columns: 1fr; gap: 20px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="brand">novel-writer</p>
+    <h1>PDFに保存</h1>
+    <p id="document-title"></p>
+    <div class="content">
+      <section aria-label="保存の案内">
+        <p id="status" role="status">原稿を組版しています。完了すると印刷画面が開きます。</p>
+        <button id="print" type="button" disabled>PDFに保存</button>
+        <p class="hint">日付やURLが不要な場合は、印刷画面の「詳細設定」で「ヘッダーとフッター」をオフにしてください。</p>
+      </section>
+      <figure>
+        <div id="preview" aria-label="原稿の1ページ目"></div>
+        <figcaption>組版プレビュー · 1ページ目</figcaption>
+      </figure>
+    </div>
+  </main>
+</body>
+</html>

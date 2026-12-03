@@ -31,6 +31,7 @@ async function printContent(settings = {}, customCss) {
     exports, Buffer, console: { log() {} },
     require: (name) => {
       if (name === 'vscode') return vscode;
+      if (name === './chromePrint') return {};
       if (name === './config') return { getConfig: () => config };
       if (name === './editor') return { editorText: () => '<h1>見出し</h1><p>日本語の本文</p>' };
       return require(name);
