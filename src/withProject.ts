@@ -110,6 +110,37 @@ export function isWithProject(projectRoot: string): boolean {
   return loadWithProjectConfig(projectRoot) !== null;
 }
 
+export function resolveWithProjectDraftRoots(projectRoot: string): string[] {
+  const config = loadWithProjectConfig(projectRoot);
+  if (!config) return [];
+  const resolvedProjectRoot = path.resolve(projectRoot);
+  const realProjectRoot = fs.realpathSync(resolvedProjectRoot);
+
+  return config.draftFolders.flatMap((configuredPath) => {
+    if (!isSafeRelativePath(configuredPath)) return [];
+    const candidate = path.resolve(resolvedProjectRoot, configuredPath);
+    const relative = path.relative(resolvedProjectRoot, candidate);
+    if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+      return [];
+    }
+    try {
+      if (!fs.statSync(candidate).isDirectory()) return [];
+      const realCandidate = fs.realpathSync(candidate);
+      const realRelative = path.relative(realProjectRoot, realCandidate);
+      if (
+        realRelative === ".." ||
+        realRelative.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(realRelative)
+      ) {
+        return [];
+      }
+      return [candidate];
+    } catch {
+      return [];
+    }
+  });
+}
+
 function idValue(id: string | { rawValue: string } | undefined): string | null {
   if (typeof id === "string") return id;
   return id?.rawValue ?? null;

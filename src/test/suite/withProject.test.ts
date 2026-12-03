@@ -5,6 +5,7 @@ import * as path from "path";
 import {
   isWithProject,
   loadWithProjectStructure,
+  resolveWithProjectDraftRoots,
   withNodesForDirectory,
 } from "../../withProject";
 
@@ -34,6 +35,23 @@ suite("with project structure", () => {
 
     assert.strictEqual(isWithProject(projectRoot), true);
     assert.strictEqual(loadWithProjectStructure(projectRoot), null);
+  });
+
+  test("with.jsonから実在する原稿ルートを設定順に解決する", () => {
+    fs.mkdirSync(path.join(projectRoot, "原稿"));
+    fs.writeFileSync(
+      path.join(projectRoot, "with.json"),
+      JSON.stringify({
+        schemaVersion: 4,
+        manuscriptFormat: "txt",
+        draftFolders: ["未作成", "原稿"],
+        imageFolders: ["画像"],
+      }),
+    );
+
+    assert.deepStrictEqual(resolveWithProjectDraftRoots(projectRoot), [
+      path.join(projectRoot, "原稿"),
+    ]);
   });
 
   test("未対応または不正な with.json は with プロジェクトと判定しない", () => {

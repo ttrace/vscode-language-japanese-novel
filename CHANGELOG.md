@@ -1,5 +1,27 @@
 # Changelog
 
+# 3.5.4
+
+- PDF出力を、内蔵Vivliostyle CoreとGoogle Chromeの印刷画面からPDFに保存する方式へ変更しました。Node.js・npm・Vivliostyle CLIの個別インストールは不要です
+- PDF保存ページにnovel-writerの名前・原稿名と、組版済みの1ページ目のプレビューを表示するようにしました
+- Chromeの自動検出と、実行ファイルの場所を指定する設定 `Novel.pdf.chromePath` を追加しました
+- Chromeの自動検出が失敗する問題を修正しました。VS Code内蔵のNode.jsからOSと環境変数を取得するため、Node.jsを別途インストールする必要はありません
+- 組版エンジン／Viewerを2.47.0に更新しました
+- 原稿結合時にファイルごとの文字コード・改行方式・先頭BOMの違いを吸収し、結合結果を最初の原稿の形式で出力するようにしました。文字コードの判定や変換に失敗した場合は、既存の出力を保持して中止します
+
+# 3.5.3
+
+- macOSで濁点・半濁点を含む日本語ファイル名の原稿を並べ替え・移動・挿入できない問題を、パス比較時のUnicode正規化（NFC）により修正しました（[PR #91](https://github.com/ttrace/vscode-language-japanese-novel/pull/91)）
+- 原稿結合時の区切り文字列の設定（`Novel.compile.separator`）を復帰し、挿入の有効・無効を切り替える設定（`Novel.compile.enableSeparator`、既定値は無効）を追加しました（[PR #86](https://github.com/ttrace/vscode-language-japanese-novel/pull/86)）
+- 原稿結合時に前の原稿が改行で終わっていない場合、原稿間の改行を補完するようにしました。フォルダー情報による余分な区切りの挿入も防止しました
+- 品詞ハイライトの配色設定をVS Code標準テーマの新旧名称に対応させました
+- PDFプレビュー・PDF出力で、ページ番号や作品名が本文に重なる問題を修正しました
+- 印刷用CSSの開始ページ指定を修正しました
+
+# 3.5.2
+
+- withのプロジェクトがnovel形式にならないバグの修正
+
 # 3.5.1
 
 - フォルダー名の変更、ファイル名の変更ができないバグの修正

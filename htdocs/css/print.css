@@ -1,11 +1,9 @@
 @charset "UTF-8";
 html {
+  /* ページの論理寸法も縦書きとして計算させるため、ルートに指定する。 */
+  writing-mode: vertical-rl;
   orphans: 1;
   widows: 1;
-}
-
-body {
-  writing-mode: vertical-rl;
 }
 
 * {
@@ -29,7 +27,7 @@ body {
   vertical-align: top;
 }
 
-@page : first {
+@page :first {
   /* 開始ページ */
   counter-reset: page 0;
 }

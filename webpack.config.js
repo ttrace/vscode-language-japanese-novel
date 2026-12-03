@@ -125,5 +125,12 @@ const vivlioView = {
 	]
 }
 
+const chromePrintView = {
+    ...vivlioView,
+    entry: './src/chromePrint/main.ts',
+    output: { filename: 'print.js', path: path.resolve(__dirname, 'dist/chromePrint') },
+    plugins: [new HtmlWebpackPlugin({ template: './src/chromePrint/template.html', filename: 'index.html' })],
+};
+
 // eslint-disable-next-line no-undef
-module.exports = [webExtensionConfig, webviewConfig,vivlioView];
+module.exports = [webExtensionConfig, webviewConfig, vivlioView, chromePrintView];

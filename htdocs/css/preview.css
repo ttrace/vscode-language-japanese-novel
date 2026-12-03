@@ -448,11 +448,15 @@ div.comment::before {
   border-block-start: 10px solid transparent;
 }
 
+#draft p {
+  position: relative;
+}
+
 .line-numbers {
   display: block;
   position: absolute;
-  margin-top:-1em;
-  inset-inline-start: 0px;
+  margin: 0;
+  pointer-events: none;
 }
 
 .line-numbers span {
@@ -465,4 +469,16 @@ div.comment::before {
 .ltr .line-numbers span {
   inline-size: 2em;
   text-align: right;
+}
+
+/* 横書きでは段落の左側を行番号領域にする。 */
+.ltr .line-numbers {
+  inset-inline-start: -2em;
+  inset-block-start: 0;
+}
+
+/* 縦書きでは段落の上側を行番号領域にする。 */
+.rtl .line-numbers {
+  inset-inline-start: -1em;
+  inset-block-start: 0;
 }

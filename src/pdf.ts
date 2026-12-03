@@ -3,14 +3,9 @@ import * as path from "path";
 import * as fs from "fs";
 import { editorText } from "./editor";
 import { getConfig, NovelSettings } from "./config";
-import * as cp from "child_process";
-import { draftRoot } from "./compile";
-// const psTree = require('ps-tree');
-// import psTree from "ps-tree";
+import { printInChrome } from "./chromePrint";
 
 const output = vscode.window.createOutputChannel("Novel");
-
-let vivlioProcess: cp.ChildProcess | null = null;
 
 export function previewpdf(context: vscode.ExtensionContext) {
   exportpdf(context, true);
@@ -24,33 +19,8 @@ export async function exportpdf(
     vscode.window.showWarningMessage(`ワークスペースが見つかりません`);
     return;
   } else {
-    // vivliostyle実行準備
-    let fileName: string | undefined;
     const folderUri = vscode.workspace.workspaceFolders[0].uri;
     const myPath = vscode.Uri.joinPath(folderUri, "publish.html");
-    const myWorkingDirectory = folderUri;
-    const vivlioCommand = "npx @vivliostyle/cli";
-    const vivlioSubCommand = preview ? "preview" : "build";
-    const execPath = myPath.fsPath;
-    const vivlioExportOption = !preview ? "-f pdf -o" : "";
-
-    // PDF保存するためのファイルパス作成
-    if (!preview) {
-      const filePath = vscode.window.activeTextEditor?.document.fileName;
-      const pdfName = filePath
-        ? path.basename(filePath).replace(/\.[a-zA-Z]+$/, "")
-        : "名称未設定";
-      fileName = await vscode.window.showInputBox({
-        title: "ファイル名の設定",
-        prompt: `出力するPDFのファイル名を入力してください`,
-        placeHolder: pdfName,
-        value: pdfName,
-        ignoreFocusOut: false,
-      });
-    }
-    const vivlioExportPath = !preview
-      ? vscode.Uri.joinPath(myWorkingDirectory, `${fileName}.pdf`).fsPath
-      : "";
 
     output.appendLine(`PDF処理を実行します: ${myPath}`);
 
@@ -64,35 +34,19 @@ export async function exportpdf(
       //HTML保存エラー
       output.appendLine(`HTMLの保存時にエラーが発生しました: ${err}`);
       console.error(`HTMLの保存時にエラーが発生しました: ${err}`);
+      vscode.window.showErrorMessage(`HTMLの保存に失敗しました: ${err}`);
+      return;
     }
 
     if (!preview) {
-      // PDF保存
-      vscode.window.showInformationMessage(
-        `Vivliostyle起動中……\n初回起動には少々時間がかかります`,
-      );
-      cp.exec(
-        `${vivlioCommand} ${vivlioSubCommand} ${execPath} ${vivlioExportOption} "${vivlioExportPath}"`,
-        (err, stdout, stderr) => {
-          if (err) {
-            output.appendLine(
-              `VivlioStyleの処理でエラーが発生しました: ${err.message}`,
-            );
-            return;
-          }
-          if (stdout) {
-            console.log(`Vivlio出力： ${stdout}`);
-          }
-          if (stderr) {
-            console.log(`Vivlioエラー出力： ${stderr}`);
-          }
-          if (!preview) {
-            output.appendLine(`ファイル名: ${stdout}`);
-            output.appendLine("PDFの保存が終わりました");
-          }
-          vscode.window.showInformationMessage(`PDFの保存が終わりました`);
-        },
-      );
+      const filePath = vscode.window.activeTextEditor?.document.fileName;
+      const title = filePath ? path.basename(filePath, path.extname(filePath)) : "名称未設定";
+      try {
+        await printInChrome(context, myHtml, title);
+      } catch (error) {
+        output.appendLine(`PDF印刷ページの起動エラー: ${error}`);
+        vscode.window.showErrorMessage(`PDF印刷ページを開けませんでした: ${error}`);
+      }
     } else {
       launchVivlioStylePreviewOnPanel(context);
     }
@@ -159,17 +113,17 @@ function launchVivlioStylePreviewOnPanel(context: vscode.ExtensionContext) {
   )?.extensionPath;
 
   if (extensionPath) {
-    panel.webview.html = htmlContent
-      .replace(
-        /src="(.*?)"/g,
-        (_, src) =>
-          `src="${panel.webview.asWebviewUri(vscode.Uri.file(path.join(extensionPath, "dist", "vivlioViewer", src)))}"`,
-      )
-      .replace(
-        /href="(.*?)"/g,
-        (_, href) =>
-          `href="${panel.webview.asWebviewUri(vscode.Uri.file(path.join(extensionPath, "dist", "vivlioViewer", href)))}"`,
-      );
+    // リリースビルドでは HTML 属性値の引用符が省略されることがある。
+    panel.webview.html = htmlContent.replace(
+      /(\s)(src|href)=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g,
+      (_, space, attribute, doubleQuoted, singleQuoted, unquoted) => {
+        const resource = doubleQuoted ?? singleQuoted ?? unquoted;
+        const uri = panel.webview.asWebviewUri(
+          vscode.Uri.file(path.join(extensionPath, "dist", "vivlioViewer", resource)),
+        );
+        return `${space}${attribute}="${uri}"`;
+      },
+    );
 
     // WebViewの作成後にメッセージを送信
     sendMessageToPanel(panel, activeEditor);
@@ -424,13 +378,14 @@ async function getPrintContent(): Promise<string> {
         --font-size: ${fontSizeWithUnit}
       }
       html {
+      /* @page の論理寸法は body ではなくルートの書字方向を参照する。 */
+      writing-mode: ${writingDirection};
       orphans: 1;
       widows: 1;
       color: black;
       }
 
       body{
-        writing-mode: ${previewSettings.writingDirection};
         color: black;
       }
 
@@ -453,7 +408,7 @@ async function getPrintContent(): Promise<string> {
         vertical-align: top;
       }
 
-      @page : first {
+      @page :first {
         counter-reset: page ${originPageNumber - 1};
       }
 

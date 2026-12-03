@@ -3,15 +3,13 @@
 Visual Studio Codeで小説を執筆するための機能拡張です。
 
 - [novel-writer公式サイト](https://taiyolab.com/ja/novel-writer/)
-- [必須ライブラリ](#debendency)
-    - node.js
-    - vivliostyle/cli
+- [インストールと動作環境](#インストールと動作環境)
 - [エディター機能拡張](#editor)
 - [サイドパネル・ステータスバー機能拡張](#side-panel)
     - [原稿ツリー編集](#原稿ツリー編集)
     - [文字数カウント](#文字数カウント)
 - [原稿プレビュー](#preview)
-- [PDF出力](#pdf-features)
+- [PDF出力](#pdf-出力)
 - [FAQ](#faq)
 - [References](#references)
 - [Sponsors](#sponsors)
@@ -24,15 +22,22 @@ Visual Studio Codeで小説を執筆するための機能拡張です。
 GitHubスポンサー
 novel-writerの開発は[こちらの方々](#sponsors)に応援いただいています。
 
-## Dependency
+## インストールと動作環境
 
-novel-writerでPDFの保存を行うにはnode.jsとVivliostyle/Cliが必要です。
-node.jsは[node.js公式サイト](https://nodejs.org/en)からインストールしてください。
+1. [Visual Studio Code](https://code.visualstudio.com/) をインストールします。
+2. VS Codeの拡張機能ビューで `novel-writer` を検索してインストールします。
+3. 執筆する作品のフォルダーをVS Codeで開き、原稿を編集します。
 
-node.jsをインストールしたら、Vivliostyle/Cliを以下のコマンドでインストールしてください。
+PDFを保存する場合は、[Google Chrome](https://www.google.com/chrome/) もインストールしてください。すでにインストールされていれば、通常は追加の設定は不要です。
 
-```
-% npm install -g @vivliostyle/cli
+バージョン3.5.4から、PDF出力はVS Code内蔵のNode.jsと拡張機能に同梱されたVivliostyle Coreを使用します。**Node.js、npm、Vivliostyle CLIを別途インストールする必要はありません。** PDF保存を利用しない場合はChromeも不要です。
+
+Chromeが自動検出されない場合は、VS Codeの設定で `Novel.pdf.chromePath` を検索し、Chrome実行ファイルの絶対パスを指定してください。
+
+macOSで標準の場所にインストールされている場合の例：
+
+```text
+/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 ```
 
 ## Editor
@@ -113,6 +118,8 @@ novel-writerは、選択範囲やカーソルのある文節を前後に移動�
 ワークスペースに「原稿」あるいは「Draft」という名称のフォルダーがある場合には、そのフォルダーの中のテキストのみ結合します。もしも締め切りフォルダーが指定されていれば、締め切りフォルダー内のテキストファイルを結合します。
 
 novel-writerは階層化されたフォルダーの中のテキストも結合することができます。  
+
+複数の原稿で文字コードや改行方式（LF・CRLF・CR）、先頭BOMの有無が異なる場合も、結合時に違いを吸収します。出力は結合順の最初の原稿の形式に合わせます。文字コードを安全に判定できない場合や出力形式で表現できない文字がある場合は、エラーを表示して中止し、既存の結合ファイルを保持します。元の原稿は変更しません。
 
 資料などをワークスペースに保存している場合には、テキストファイルを「原稿（あるいはDraft」フォルダーに入れておいてください。
 
@@ -235,15 +242,22 @@ Contributed by [yasudaz](https://github.com/yasudaz)](https://github.com/yasudaz
 
 ## PDF 出力
 
-novel-writerは[Vivliostyle/CLI](https://vivliostyle.org/ja/)を用いて、選択しているテキストファイルのA5変型版（130mm×190mm）の縦書きPDFを出力します。またPDFのプレビューを「PDFプレビュー」からも実行できます。
+novel-writerに内蔵した[Vivliostyle Core](https://vivliostyle.org/ja/)で選択中の原稿を組版し、Google Chromeの印刷画面からPDFに保存します。既定の用紙サイズはA5（148mm×210mm）で、縦書き・横書きとカスタムCSSに対応します。拡張内の表示確認には「PDFプレビュー」も利用できます。
 
 1行が短く、ページあたりの行数が長い場合には段組で印刷します。
 
 ![PDF出力](https://github.com/ttrace/vscode-language-japanese-novel/raw/main/resource/pdf-typesettings.png)
 
-PDFを保存するときは、コマンドパレットから「Novel:PDF出力」を実行してください。
+PDFを保存する手順:
 
-* PDF出力にはワークスペースが必要です。フォルダを開いて利用してください。
+1. 原稿を開き、コマンドパレットから「Novel:PDF出力」を実行します。
+2. Chromeにnovel-writerのPDF保存ページが開きます。原稿名と1ページ目の組版プレビューが表示され、組版が終わると印刷画面が開きます。
+3. 送信先に「PDFに保存」を選びます。日付やURLが不要な場合は「詳細設定」で「ヘッダーとフッター」をオフにします。
+4. ファイル名と保存先を指定して保存します。
+
+印刷画面を閉じた場合は、Chromeのページにある「PDFに保存」ボタンから開き直せます。既定のブラウザーがSafariやEdgeでも、PDF保存にはChromeを使用します。
+
+* PDF出力にはワークスペースが必要です。ローカルのVS Codeでフォルダを開いて利用してください。
 
 
 ### PDF用のカスタムCSS

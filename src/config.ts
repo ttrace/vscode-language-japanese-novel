@@ -10,6 +10,7 @@ export type NovelSettings = {
   linesPerPage: number;
   lineHeight: number;
   pageStarting: string;
+  chromePath: string;
   originPageNumber: number;
   numberFormatR: string;
   numberFormatL: string;
@@ -40,6 +41,7 @@ export function getConfig(): NovelSettings {
   const fontSize = 1 / lineLength; // フォントサイズは行長分の１
   const linesPerPage = config.get<number>("preview.linesPerPage", 10);
   const lineHeight = fontSize * lineHeightRate;
+  const chromePath = config.get<string>("pdf.chromePath", "");
   const pageStarting = config.get<string>("pdf.pageStarting", "左");
   const originPageNumber = config.get<number>("pdf.originPageNumber", 1);
   const numberFormatR = config.get<string>(
@@ -87,6 +89,7 @@ export function getConfig(): NovelSettings {
     linesPerPage,
     lineHeight,
     pageStarting,
+    chromePath,
     originPageNumber,
     numberFormatR,
     numberFormatL,
