@@ -43,6 +43,8 @@ export default function compileDocs(): void {
   const filelist = fileList(draftRootPath).files;
   let separatorStart: string | null = null;
   filelist.forEach((listItem: { dir?: string }) => {
+    // フォルダー情報は本文ではないため、区切りも出力しない。
+    if (!listItem.dir) return;
     let appendingContext = typeof separatorStart === "string" ? separatorStart + separatorString : "";
 
     if (listItem.dir) {
