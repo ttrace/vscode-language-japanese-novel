@@ -159,17 +159,17 @@ function launchVivlioStylePreviewOnPanel(context: vscode.ExtensionContext) {
   )?.extensionPath;
 
   if (extensionPath) {
-    panel.webview.html = htmlContent
-      .replace(
-        /src="(.*?)"/g,
-        (_, src) =>
-          `src="${panel.webview.asWebviewUri(vscode.Uri.file(path.join(extensionPath, "dist", "vivlioViewer", src)))}"`,
-      )
-      .replace(
-        /href="(.*?)"/g,
-        (_, href) =>
-          `href="${panel.webview.asWebviewUri(vscode.Uri.file(path.join(extensionPath, "dist", "vivlioViewer", href)))}"`,
-      );
+    // リリースビルドでは HTML 属性値の引用符が省略されることがある。
+    panel.webview.html = htmlContent.replace(
+      /(\s)(src|href)=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g,
+      (_, space, attribute, doubleQuoted, singleQuoted, unquoted) => {
+        const resource = doubleQuoted ?? singleQuoted ?? unquoted;
+        const uri = panel.webview.asWebviewUri(
+          vscode.Uri.file(path.join(extensionPath, "dist", "vivlioViewer", resource)),
+        );
+        return `${space}${attribute}="${uri}"`;
+      },
+    );
 
     // WebViewの作成後にメッセージを送信
     sendMessageToPanel(panel, activeEditor);
