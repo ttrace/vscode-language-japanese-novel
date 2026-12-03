@@ -1,6 +1,6 @@
 {
   "name": "novel-writer",
-  "version": "3.5.1",
+  "version": "3.5.3",
   "publisher": "TaiyoFujii",
   "repository": {
     "type": "git",
@@ -16,8 +16,8 @@
     "@types/react": "^19.2.18",
     "@types/react-dnd": "^3.0.2",
     "@types/react-dom": "^19.2.5",
-    "@vivliostyle/cli": "^11.2.0",
-    "@vivliostyle/core": "^2.45.0",
+    "@vivliostyle/cli": "^11.6.0",
+    "@vivliostyle/core": "^2.47.0",
     "fastest-levenshtein": "^1.0.16",
     "http": "^0.0.1-security",
     "http-server": "^14.1.1",
@@ -211,6 +211,16 @@
           "type": "boolean",
           "default": false,
           "description": "原稿ツリーでファイルの並び替えを行うかどうかを設定します\n有効にすると原稿ツリーでファイル・フォルダーの順番を入れ替えられますが、ファイル・フォルダーの名前の先頭に連番を付与します\nファイル名を書き換える機能なので、ワークスペースごとに設定することを推奨します"
+        },
+        "Novel.compile.enableSeparator": {
+          "type": "boolean",
+          "default": false,
+          "description": "原稿を結合する際に区切り文字列を挿入するかどうかを指定してください"
+        },
+        "Novel.compile.separator": {
+          "type": "string",
+          "default": "＊",
+          "description": "原稿を結合する際の区切り文字を指定してください\nこのオプションを有効にするには、区切り文字列を挿入することを有効にしてください"
         },
         "Novel.general.filetype": {
           "type": "string",
@@ -409,7 +419,7 @@
     ],
     "configurationDefaults": {
       "editor.semanticTokenColorCustomizations": {
-        "[Default Light+]": {
+        "[Default Light+][Light+]": {
           "enabled": true,
           "rules": {
             "noun": {
@@ -508,7 +518,7 @@
             }
           }
         },
-        "[Default Light Modern]": {
+        "[Default Light Modern][Light Modern]": {
           "enabled": true,
           "rules": {
             "noun": {
@@ -607,7 +617,7 @@
             }
           }
         },
-        "[Default Dark Modern]": {
+        "[Default Dark Modern][Dark Modern]": {
           "enabled": true,
           "rules": {
             "noun": {
@@ -713,7 +723,7 @@
             }
           }
         },
-        "[Default Dark+]": {
+        "[Default Dark+][Dark+]": {
           "enabled": true,
           "rules": {
             "noun": {

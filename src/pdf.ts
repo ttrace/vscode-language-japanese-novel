@@ -3,14 +3,11 @@ import * as path from "path";
 import * as fs from "fs";
 import { editorText } from "./editor";
 import { getConfig, NovelSettings } from "./config";
-import * as cp from "child_process";
 import { draftRoot } from "./compile";
 // const psTree = require('ps-tree');
 // import psTree from "ps-tree";
 
 const output = vscode.window.createOutputChannel("Novel");
-
-let vivlioProcess: cp.ChildProcess | null = null;
 
 export function previewpdf(context: vscode.ExtensionContext) {
   exportpdf(context, true);
@@ -29,10 +26,6 @@ export async function exportpdf(
     const folderUri = vscode.workspace.workspaceFolders[0].uri;
     const myPath = vscode.Uri.joinPath(folderUri, "publish.html");
     const myWorkingDirectory = folderUri;
-    const vivlioCommand = "npx @vivliostyle/cli";
-    const vivlioSubCommand = preview ? "preview" : "build";
-    const execPath = myPath.fsPath;
-    const vivlioExportOption = !preview ? "-f pdf -o" : "";
 
     // PDF保存するためのファイルパス作成
     if (!preview) {
@@ -47,6 +40,7 @@ export async function exportpdf(
         value: pdfName,
         ignoreFocusOut: false,
       });
+      if (!fileName?.trim()) return;
     }
     const vivlioExportPath = !preview
       ? vscode.Uri.joinPath(myWorkingDirectory, `${fileName}.pdf`).fsPath
@@ -64,6 +58,8 @@ export async function exportpdf(
       //HTML保存エラー
       output.appendLine(`HTMLの保存時にエラーが発生しました: ${err}`);
       console.error(`HTMLの保存時にエラーが発生しました: ${err}`);
+      vscode.window.showErrorMessage(`HTMLの保存に失敗しました: ${err}`);
+      return;
     }
 
     if (!preview) {
@@ -71,28 +67,45 @@ export async function exportpdf(
       vscode.window.showInformationMessage(
         `Vivliostyle起動中……\n初回起動には少々時間がかかります`,
       );
-      cp.exec(
-        `${vivlioCommand} ${vivlioSubCommand} ${execPath} ${vivlioExportOption} "${vivlioExportPath}"`,
-        (err, stdout, stderr) => {
-          if (err) {
-            output.appendLine(
-              `VivlioStyleの処理でエラーが発生しました: ${err.message}`,
-            );
-            return;
-          }
-          if (stdout) {
-            console.log(`Vivlio出力： ${stdout}`);
-          }
-          if (stderr) {
-            console.log(`Vivlioエラー出力： ${stderr}`);
-          }
-          if (!preview) {
-            output.appendLine(`ファイル名: ${stdout}`);
-            output.appendLine("PDFの保存が終わりました");
-          }
-          vscode.window.showInformationMessage(`PDFの保存が終わりました`);
-        },
+      // ターミナルと同じシェル環境で起動し、CLIの出力や初回準備も表示する。
+      // パスはシェル用に強く引用し、空白やシェルの特殊文字を引数として渡す。
+      const execution = new vscode.ShellExecution(
+        "npx",
+        [
+          "--yes", "@vivliostyle/cli@11.6.0", "build",
+          { value: myPath.fsPath, quoting: vscode.ShellQuoting.Strong },
+          "-f", "pdf", "-o",
+          { value: vivlioExportPath, quoting: vscode.ShellQuoting.Strong },
+        ],
+        { cwd: folderUri.fsPath },
       );
+      const task = new vscode.Task(
+        { type: "novel-pdf" },
+        vscode.workspace.workspaceFolders[0],
+        "PDF出力",
+        "Novel",
+        execution,
+      );
+      let runningTask: vscode.TaskExecution | undefined;
+      const completion = vscode.tasks.onDidEndTaskProcess((event) => {
+        if (event.execution !== runningTask) return;
+        completion.dispose();
+        if (event.exitCode === 0) {
+          output.appendLine(`PDFの保存が終わりました: ${vivlioExportPath}`);
+          vscode.window.showInformationMessage("PDFの保存が終わりました");
+        } else {
+          vscode.window.showErrorMessage(
+            "PDF出力に失敗しました。ターミナル「Novel: PDF出力」のエラーを確認してください。",
+          );
+        }
+      });
+      context.subscriptions.push(completion);
+      try {
+        runningTask = await vscode.tasks.executeTask(task);
+      } catch (error) {
+        completion.dispose();
+        vscode.window.showErrorMessage(`PDF出力を開始できませんでした: ${error}`);
+      }
     } else {
       launchVivlioStylePreviewOnPanel(context);
     }
@@ -424,13 +437,14 @@ async function getPrintContent(): Promise<string> {
         --font-size: ${fontSizeWithUnit}
       }
       html {
+      /* @page の論理寸法は body ではなくルートの書字方向を参照する。 */
+      writing-mode: ${writingDirection};
       orphans: 1;
       widows: 1;
       color: black;
       }
 
       body{
-        writing-mode: ${previewSettings.writingDirection};
         color: black;
       }
 
@@ -453,7 +467,7 @@ async function getPrintContent(): Promise<string> {
         vertical-align: top;
       }
 
-      @page : first {
+      @page :first {
         counter-reset: page ${originPageNumber - 1};
       }
 
