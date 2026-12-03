@@ -6,6 +6,7 @@ import { deadLineFolderPath } from "./extension";
 import TreeModel from "tree-model";
 import neutralCompare from "natural-compare-lite";
 import { pathsReferToSameFile } from "./pathComparison";
+import { decodeManuscript, encodeManuscript } from "./manuscriptEncoding";
 import {
   isWithProject,
   loadWithProjectConfig,
@@ -16,7 +17,7 @@ import {
 } from "./withProject";
 
 //fsモジュールの使い方 https://qiita.com/oblivion/items/2725a4b3ca3a99f8d1a3
-export default function compileDocs(): void {
+export default async function compileDocs(): Promise<void> {
   const projectName =
     deadLineFolderPath() == ""
       ? vscode.workspace.workspaceFolders?.[0].name
@@ -25,53 +26,43 @@ export default function compileDocs(): void {
         path.basename(deadLineFolderPath());
   const projectPath = vscode.workspace.workspaceFolders?.[0].uri.fsPath;
   const config = getConfig();
-  const separatorString = config.enableSeparator ? "\n　　　" + config.separator + "\n\n" : "";
+  const separatorString = config.enableSeparator
+    ? "\n　　　" + config.separator.replace(/\r\n|\r/g, "\n") + "\n\n"
+    : "";
   const draftRootPath =
     deadLineFolderPath() == "" ? draftRoot() : deadLineFolderPath();
 
   console.log("ProjectName: ", projectName);
   console.log("締め切りフォルダー", deadLineFolderPath());
 
-  //      publishフォルダがなければ作る
-  if (!fs.existsSync(projectPath + "/publish")) {
-    fs.mkdirSync(projectPath + "/publish");
-  }
-
-  //#region BLANK
-  //  空のファイルをつくる
+  if (!projectPath) return;
   const fileExtension = manuscriptFileType();
   const compiledTextFilePath =
     projectPath + "/publish/" + projectName + fileExtension;
+  let currentFile = compiledTextFilePath;
   try {
-    fs.writeFileSync(compiledTextFilePath, "");
-  } catch (err) {
-    console.log("ファイル書き込み時のエラー", err);
-  }
-
-  //  テキストを書き込む
-  const filelist = fileList(draftRootPath).files;
-  let separatorStart: string | null = null;
-  filelist.forEach((listItem: { dir?: string }) => {
-    // フォルダー情報は本文ではないため、区切りも出力しない。
-    if (!listItem.dir) return;
-    let appendingContext = typeof separatorStart === "string" ? separatorStart + separatorString : "";
-
-    if (listItem.dir) {
-      // 各原稿の先頭BOMを本文の途中へ持ち込まない。原稿ファイル自体は変更しない。
-      appendingContext += fs.readFileSync(listItem.dir, "utf8").replace(/^\uFEFF/, "");
-
-      if (appendingContext.endsWith("\n")) {
-        separatorStart = "";
-      } else {
-        // 改行で終わっていない場合は、次のテキストとの間に改行を入れる
-        // すなわち`\n\n separator\n\n`の形にする
-        separatorStart = "\n";
-      }
+    const filelist = fileList(draftRootPath).files;
+    let master: Awaited<ReturnType<typeof decodeManuscript>>["format"] | undefined;
+    const parts: string[] = [];
+    let separatorStart = "";
+    for (const item of filelist) {
+      if (!item.dir) continue;
+      currentFile = item.dir;
+      const manuscript = await decodeManuscript(fs.readFileSync(item.dir), vscode.Uri.file(item.dir));
+      const prefix = master ? separatorStart + separatorString : "";
+      master ??= manuscript.format;
+      const part = prefix + manuscript.text;
+      parts.push(part);
+      separatorStart = part.endsWith("\n") ? "" : "\n";
     }
-
-    fs.appendFileSync(compiledTextFilePath, appendingContext);
-  });
-  //console.log(fileList(draftRootPath, 0).files);
+    currentFile = compiledTextFilePath;
+    const output = master ? await encodeManuscript(parts.join(""), master) : Buffer.alloc(0);
+    // 変換に失敗しても既存の出力を消さない。
+    fs.mkdirSync(path.join(projectPath, "publish"), { recursive: true });
+    fs.writeFileSync(compiledTextFilePath, output);
+  } catch (error) {
+    vscode.window.showErrorMessage(`原稿のコンパイルに失敗しました: ${currentFile}: ${String(error)}`);
+  }
 }
 
 export function draftRoot(): string {
