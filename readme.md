@@ -40,6 +40,10 @@ macOSで標準の場所にインストールされている場合の例：
 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 ```
 
+### ブラウザー上で原稿レビューを試す（インストール不要）
+
+VS Code や `novel-writer` を導入する前に記法チェックの感触を確かめたい場合や、エディター拡張を使わない執筆仲間に共有したい場合は、ブラウザー上で[日本語小説の原稿・記法レビューを試す](https://socialistic.ai/ja/skill/write-vscode-language-japane-b49380?utm_source=github&utm_medium=readme&utm_campaign=20261206-non-english-novel-writing&utm_content=hyperlink)ことができます。拡張機能のインストールや外部アカウント・コネクター連携は不要で、原稿テキストをもとに会話文（「」）・ルビ・圏点などの記法確認を行えます。
+
 ## Editor
 
 ### 段落ハイライト
