@@ -54,7 +54,7 @@ export async function exportpdf(
 }
 
 let currentPanel: vscode.WebviewPanel | undefined = undefined; // 既存のWebViewを追跡
-let currentEdior: vscode.TextEditor | undefined = undefined; // Vivliostyleを開いたエディターを追跡;
+let currentEditor: vscode.TextEditor | undefined = undefined; // Vivliostyleを開いたエディターを追跡;
 
 function launchVivlioStylePreviewOnPanel(context: vscode.ExtensionContext) {
   const activeEditor = vscode.window.activeTextEditor;
@@ -64,14 +64,14 @@ function launchVivlioStylePreviewOnPanel(context: vscode.ExtensionContext) {
     return;
   }
 
+  currentEditor = activeEditor;
+
   // 既存のWebViewがpdfPreviewであるか確認
   if (currentPanel && currentPanel.viewType === "pdfPreview") {
     sendMessageToPanel(currentPanel, activeEditor); // activeEditorを渡す
     currentPanel.reveal(vscode.ViewColumn.Two); // 既存のパネルを表示
     return;
   }
-
-  currentEdior = vscode.window.activeTextEditor;
 
   const panel = vscode.window.createWebviewPanel(
     "pdfPreview",
@@ -113,6 +113,13 @@ function launchVivlioStylePreviewOnPanel(context: vscode.ExtensionContext) {
   )?.extensionPath;
 
   if (extensionPath) {
+    // The page loads slowly on remote connections. Send the document when it is ready.
+    panel.webview.onDidReceiveMessage((message) => {
+      if (message?.command === "ready" && currentEditor) {
+        sendMessageToPanel(panel, currentEditor);
+      }
+    });
+
     // リリースビルドでは HTML 属性値の引用符が省略されることがある。
     panel.webview.html = htmlContent.replace(
       /(\s)(src|href)=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g,
@@ -125,12 +132,12 @@ function launchVivlioStylePreviewOnPanel(context: vscode.ExtensionContext) {
       },
     );
 
-    // WebViewの作成後にメッセージを送信
-    sendMessageToPanel(panel, activeEditor);
-
     // パネルが閉じられたときにcurrentPanelをクリア
     panel.onDidDispose(() => {
       currentPanel = undefined;
+      currentEditor = undefined;
+      panelEventsDisposable?.dispose();
+      panelEventsDisposable = undefined;
     });
 
     // 現在のパネルを追跡
@@ -146,7 +153,7 @@ interface PanelMessage {
   content: string;
 }
 
-let selectionChangeDisposable: vscode.Disposable | undefined;
+let panelEventsDisposable: vscode.Disposable | undefined;
 
 function sendMessageToPanel(
   panel: vscode.WebviewPanel,
@@ -174,9 +181,11 @@ function sendMessageToPanel(
       const cursorPosition = activeEditor.selection.active;
 
       // カーソルが画面内にある場合、その行番号を優先する
+      // エディターが別のタブに隠れている間は表示範囲がない。
       if (
-        cursorPosition.line >= visibleRange.start.line &&
-        cursorPosition.line <= visibleRange.end.line
+        !visibleRange ||
+        (cursorPosition.line >= visibleRange.start.line &&
+          cursorPosition.line <= visibleRange.end.line)
       ) {
         lineNumber = cursorPosition.line + 1;
       } else {
@@ -195,15 +204,13 @@ function sendMessageToPanel(
     });
 
     // すでにイベントハンドラーが登録されている場合は解除
-    if (selectionChangeDisposable) {
-      selectionChangeDisposable.dispose();
-    }
+    panelEventsDisposable?.dispose();
 
     let isNavigatingFromWebView = false;
     let isTypingOrDeleting = false;
     let lastLineNumber: number | null = null;
     // 追加: テキストエディターの選択が変更された時のイベントハンドラーを設定
-    vscode.window.onDidChangeTextEditorSelection((event) => {
+    const selectionListener = vscode.window.onDidChangeTextEditorSelection((event) => {
       if (isNavigatingFromWebView || isTypingOrDeleting) {
         // WebViewからの行移動イベント時には、通常の動作を一時的にキャンセルする
         isNavigatingFromWebView = false;
@@ -228,7 +235,7 @@ function sendMessageToPanel(
     });
 
     // テキストエディタ内での内容変更（タイピングや削除）を監視
-    vscode.workspace.onDidChangeTextDocument((event) => {
+    const documentListener = vscode.workspace.onDidChangeTextDocument((event) => {
       if (
         vscode.window.activeTextEditor &&
         event.document === vscode.window.activeTextEditor.document
@@ -242,7 +249,7 @@ function sendMessageToPanel(
       }
     });
 
-    panel.webview.onDidReceiveMessage(async (messageFromPreview) => {
+    const messageListener = panel.webview.onDidReceiveMessage(async (messageFromPreview) => {
       if (!messageFromPreview) {
         console.error("No message received.");
         return;
@@ -309,6 +316,12 @@ function sendMessageToPanel(
           break;
       }
     });
+
+    panelEventsDisposable = vscode.Disposable.from(
+      selectionListener,
+      documentListener,
+      messageListener,
+    );
   } catch (error) {
     vscode.window.showErrorMessage(
       "ファイルを読み込めませんでした: " + (error as Error).message,
