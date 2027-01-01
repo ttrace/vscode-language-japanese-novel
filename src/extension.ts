@@ -32,6 +32,7 @@ import { exportpdf, previewpdf } from "./pdf";
 import { MarkdownFoldingProvider, MarkdownSymbolProvider } from "./markdown";
 import { updateWithProjectIndexForSavedDocument } from "./withProjectIndex";
 import { isWithProject } from "./withProject";
+import { resolveDocument } from "./previewServer";
 
 //リソースとなるhtmlファイル
 //let html: Buffer;
@@ -474,28 +475,21 @@ function launchserver(
       },
     };
 
-    const uri = request.url;
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    let filename = path.join(documentRoot.fsPath, uri!);
-
-    fs.stat(filename, (err, stats) => {
-      console.log(filename + " " + stats);
-      if (err) {
-        Response["404"]();
-        return;
-      }
-      if (fs.statSync(filename).isDirectory()) {
-        filename += "/index.html";
-      }
-
-      fs.readFile(filename, function (err, file) {
-        if (err) {
-          Response["500"](err);
+    void resolveDocument(documentRoot.fsPath, request.url ?? "/").then(
+      (filename) => {
+        if (!filename) {
+          Response["404"]();
           return;
         }
-        Response["200"](file, filename);
-      });
-    });
+        fs.readFile(filename, function (err, file) {
+          if (err) {
+            Response["500"](err);
+            return;
+          }
+          Response["200"](file, filename);
+        });
+      },
+    );
   });
 
   viewerServer.listen(servicePort);
