@@ -211,6 +211,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return -1; // 全ての要素をチェックした後も条件に合致しなかった場合
     }
+
+    // Messages sent before this point are lost, so ask for the document now.
+    vscode.postMessage({ command: "ready" });
   }
 });
 
